@@ -1,42 +1,67 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:capstone_romanos/models/clinical_visit.dart';
+import 'package:http/http.dart' as http;
+import '../firebase_url.dart';
+
 class LogVisitScreen extends StatefulWidget {
- const LogVisitScreen({super.key});
- @override
- State<LogVisitScreen> createState() => _LogVisitScreenState();
+  const LogVisitScreen({super.key});
+
+  @override
+  State<LogVisitScreen> createState() => _LogVisitScreenState();
 }
 
 class _LogVisitScreenState extends State<LogVisitScreen> {
- final _studentIdController = TextEditingController();
- final _studentNameController = TextEditingController();
- final _symptomController = TextEditingController();
+  final _studentIdController = TextEditingController();
+  final _studentNameController = TextEditingController();
+  final _symptomController = TextEditingController();
+  bool _isSaving = false;
 
- void _submitVisit() {
-   if (_studentIdController.text.trim().isEmpty ||
-       _studentNameController.text.trim().isEmpty ||
-       _symptomController.text.trim().isEmpty) {
-     return;
-   }
+  Future<void> _submitVisit() async {
+    if (_studentIdController.text.trim().isEmpty ||
+        _studentNameController.text.trim().isEmpty ||
+        _symptomController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please fill out all fields.')),
+      );
+      return;
+    }
 
-   final newVisit = ClinicVisit(
-     id: DateTime.now().millisecondsSinceEpoch.toString(),
-     studentId: _studentIdController.text.trim(),
-     studentName: _studentNameController.text.trim(),
-     symptom: _symptomController.text.trim(),
-     timestamp: DateTime.now(),
-   );
-   Navigator.of(context).pop(newVisit);
- }
+    setState(() => _isSaving = true);
 
- @override
- void dispose() {
-   _studentIdController.dispose();
-   _studentNameController.dispose();
-   _symptomController.dispose();
-   super.dispose();
- }
+    final url = Uri.https(firebaseHost, 'clinic_visits.json');
+    final response = await http.post(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({
+        'studentId': _studentIdController.text.trim(),
+        'studentName': _studentNameController.text.trim(),
+        'symptom': _symptomController.text.trim(),
+        'timestamp': DateTime.now().toIso8601String(),
+        'isAttended': false,
+      }),
+    );
 
- @override
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      Navigator.of(context).pop(true); 
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to save visit. Check database rules.')),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _studentIdController.dispose();
+    _studentNameController.dispose();
+    _symptomController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Log Clinic Visit')),
@@ -50,7 +75,7 @@ class _LogVisitScreenState extends State<LogVisitScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFBECFD4)),
+                border: Border.all(color: const Color(0xFFCCDCEF)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -99,9 +124,15 @@ class _LogVisitScreenState extends State<LogVisitScreen> {
                   ),
                   const SizedBox(height: 24),
                   FilledButton.icon(
-                    onPressed: _submitVisit,
-                    icon: const Icon(Icons.check_circle_outline),
-                    label: const Text('Submit Visit'),
+                    onPressed: _isSaving ? null : _submitVisit,
+                    icon: _isSaving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Icon(Icons.check_circle_outline),
+                    label: Text(_isSaving ? 'Saving...' : 'Submit Visit'),
                   ),
                 ],
               ),
