@@ -8,9 +8,9 @@ void main() {
 class ClinicVisitApp extends StatelessWidget {
   const ClinicVisitApp({super.key});
 
-  static const Color charcoal = Color(0xFF242329);
-  static const Color mist = Color(0xFFBECFD4);
-  static const Color copper = Color(0xFFDF855D);
+static const Color graphite = Color(0xFF22252A);
+  static const Color mistBlue = Color(0xFFCCDCEF);
+  static const Color coralPink = Color(0xFFFF6674);
 
   @override
   Widget build(BuildContext context) {
@@ -19,15 +19,15 @@ class ClinicVisitApp extends StatelessWidget {
       title: 'Clinic Visit Log',
       theme: ThemeData(
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF3F6F7), // Soft mist-tinted white
+        scaffoldBackgroundColor: const Color(0xFFF4F7FB),
         colorScheme: ColorScheme.fromSeed(
-          seedColor: copper,
-          primary: charcoal,
-          secondary: copper,
+          seedColor: coralPink,
+          primary: graphite,
+          secondary: coralPink,
           surface: Colors.white,
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: charcoal,
+          backgroundColor: graphite,
           foregroundColor: Colors.white,
           elevation: 0,
           centerTitle: false,
@@ -38,14 +38,14 @@ class ClinicVisitApp extends StatelessWidget {
           ),
         ),
         floatingActionButtonTheme: const FloatingActionButtonThemeData(
-          backgroundColor: copper,
-          foregroundColor: charcoal,
+          backgroundColor: coralPink,
+          foregroundColor: Colors.white,
           elevation: 2,
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
-            backgroundColor: copper,
-            foregroundColor: charcoal,
+            backgroundColor: coralPink,
+            foregroundColor: Colors.white,
             textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             padding: const EdgeInsets.symmetric(vertical: 16),
             shape: RoundedRectangleBorder(
@@ -58,15 +58,15 @@ class ClinicVisitApp extends StatelessWidget {
           fillColor: Colors.white,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: mist),
+            borderSide: const BorderSide(color: mistBlue),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: mist),
+            borderSide: const BorderSide(color: mistBlue),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: copper, width: 2),
+            borderSide: const BorderSide(color: coralPink, width: 2),
           ),
         ),
       ),

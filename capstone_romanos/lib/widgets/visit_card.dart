@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:capstone_romanos/models/clinical_visit.dart';
 class VisitCard extends StatelessWidget {
@@ -9,9 +10,9 @@ class VisitCard extends StatelessWidget {
  final ClinicVisit visit;
  final VoidCallback onToggleAttended;
 
-  static const Color charcoal = Color(0xFF242329);
-  static const Color mist = Color(0xFFBECFD4);
-  static const Color copper = Color(0xFFDF855D);
+  static const Color graphite = Color(0xFF22252A);
+  static const Color mistBlue = Color(0xFFCCDCEF);
+  static const Color coralPink = Color(0xFFFF6674);
 
  String _formatTime(DateTime dt) {
    final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
@@ -19,15 +20,16 @@ class VisitCard extends StatelessWidget {
    final period = dt.hour >= 12 ? 'PM' : 'AM';
    return '$hour:$minute $period';
  }
+
 @override
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-        color: visit.isAttended ? const Color(0xFFE9EFF1) : Colors.white,
+        color: visit.isAttended ? const Color(0xFFEAF1F8) : Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: visit.isAttended ? mist : copper.withValues(alpha: 0.45),
+          color: visit.isAttended ? mistBlue : coralPink.withValues(alpha: 0.45),
           width: 1.2,
         ),
       ),
@@ -37,15 +39,14 @@ class VisitCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 22,
-              backgroundColor: visit.isAttended ? mist : copper,
+              backgroundColor: visit.isAttended ? mistBlue : coralPink,
               child: Icon(
                 visit.isAttended ? Icons.check_rounded : Icons.local_hospital_rounded,
-                color: charcoal,
+                color: visit.isAttended ? graphite : Colors.white,
                 size: 22,
               ),
             ),
             const SizedBox(width: 14),
-
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,7 +59,7 @@ class VisitCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: charcoal,
+                            color: graphite,
                             decoration: visit.isAttended
                                 ? TextDecoration.lineThrough
                                 : null,
@@ -70,7 +71,7 @@ class VisitCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                          color: mist.withValues(alpha: 0.45),
+                          color: mistBlue.withValues(alpha: 0.55),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -78,7 +79,7 @@ class VisitCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: charcoal,
+                            color: graphite,
                           ),
                         ),
                       ),
@@ -89,19 +90,19 @@ class VisitCard extends StatelessWidget {
                     visit.symptom,
                     style: TextStyle(
                       fontSize: 14,
-                      color: charcoal.withValues(alpha: 0.85),
+                      color: graphite.withValues(alpha: 0.85),
                     ),
                   ),
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Icon(Icons.access_time, size: 13, color: charcoal.withValues(alpha: 0.55)),
+                      Icon(Icons.access_time, size: 13, color: graphite.withValues(alpha: 0.55)),
                       const SizedBox(width: 4),
                       Text(
                         'Logged at ${_formatTime(visit.timestamp)}',
                         style: TextStyle(
                           fontSize: 12,
-                          color: charcoal.withValues(alpha: 0.6),
+                          color: graphite.withValues(alpha: 0.6),
                         ),
                       ),
                     ],
@@ -109,7 +110,6 @@ class VisitCard extends StatelessWidget {
                 ],
               ),
             ),
-
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -117,22 +117,22 @@ class VisitCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: visit.isAttended
-                        ? mist
-                        : copper.withValues(alpha: 0.2),
+                        ? mistBlue
+                        : coralPink.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     visit.isAttended ? 'Attended' : 'In Queue',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: charcoal,
+                      color: visit.isAttended ? graphite : coralPink,
                     ),
                   ),
                 ),
                 Checkbox(
                   value: visit.isAttended,
-                  activeColor: charcoal,
+                  activeColor: graphite,
                   checkColor: Colors.white,
                   onChanged: (_) => onToggleAttended(),
                 ),
