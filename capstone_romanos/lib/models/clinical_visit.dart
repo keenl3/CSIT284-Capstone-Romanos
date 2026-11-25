@@ -1,19 +1,42 @@
 class ClinicVisit {
- ClinicVisit({
-   required this.id,
-   required this.studentId,
-   required this.studentName,
-   required this.symptom,
-   required this.timestamp,
-   this.isAttended = false,
- });
- final String id;
- final String studentId;
- final String studentName;
- final String symptom;
- final DateTime timestamp;
- bool isAttended;
+  ClinicVisit({
+    required this.id,
+    required this.studentId,
+    required this.studentName,
+    required this.symptom,
+    required this.timestamp,
+    this.isAttended = false,
+  });
+
+  final String id;
+  final String studentId;
+  final String studentName;
+  final String symptom;
+  final DateTime timestamp;
+  bool isAttended;
+
+  Map<String, dynamic> toJson() {
+    return {
+      'studentId': studentId,
+      'studentName': studentName,
+      'symptom': symptom,
+      'timestamp': timestamp.toIso8601String(),
+      'isAttended': isAttended,
+    };
+  }
+
+  factory ClinicVisit.fromJson(String id, Map<String, dynamic> json) {
+    return ClinicVisit(
+      id: id,
+      studentId: json['studentId'] ?? '',
+      studentName: json['studentName'] ?? '',
+      symptom: json['symptom'] ?? '',
+      timestamp: DateTime.tryParse(json['timestamp'] ?? '') ?? DateTime.now(),
+      isAttended: json['isAttended'] ?? false,
+    );
+  }
 }
+
 final List<ClinicVisit> dummyClinicVisits = [
  ClinicVisit(
    id: 'v1',
