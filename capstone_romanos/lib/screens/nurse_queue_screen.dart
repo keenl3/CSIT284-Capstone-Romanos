@@ -1,5 +1,8 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import '../models/clinical_visit.dart'; // Keep as clinic_visit.dart if that is your filename
+import 'package:http/http.dart' as http;
+import '../firebase_url.dart';
+import '../models/clinical_visit.dart';
 import '../widgets/visit_card.dart';
 import 'log_visit_screen.dart';
 
@@ -11,21 +14,85 @@ class NurseQueueScreen extends StatefulWidget {
 }
 
 class _NurseQueueScreenState extends State<NurseQueueScreen> {
-  final List<ClinicVisit> _visits = List.of(dummyClinicVisits);
+  List<ClinicVisit> _visits = [];
+  bool _isLoading = true;
 
   static const Color graphite = Color(0xFF22252A);
   static const Color mistBlue = Color(0xFFCCDCEF);
   static const Color coralPink = Color(0xFFFF6674);
 
+  @override
+  void initState() {
+    super.initState();
+    _loadVisits();
+  }
+
+  Future<void> _loadVisits() async {
+    setState(() => _isLoading = true);
+    final url = Uri.https(firebaseHost, 'clinic_visits.json');
+    final response = await http.get(url);
+
+    if (response.body == 'null') {
+      setState(() {
+        _visits = [];
+        _isLoading = false;
+      });
+      return;
+    }
+
+    final Map<String, dynamic> extractedData = json.decode(response.body);
+    final List<ClinicVisit> loadedVisits = [];
+    extractedData.forEach((visitId, visitData) {
+      loadedVisits.add(ClinicVisit.fromJson(visitId, visitData));
+    });
+
+    loadedVisits.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+
+    setState(() {
+      _visits = loadedVisits;
+      _isLoading = false;
+    });
+  }
+
+
+  Future<void> _toggleAttended(ClinicVisit visit) async {
+    final newStatus = !visit.isAttended;
+    setState(() {
+      visit.isAttended = newStatus;
+    });
+
+    final url = Uri.https(firebaseHost, 'clinic_visits/${visit.id}.json');
+    await http.patch(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({'isAttended': newStatus}),
+    );
+  }
+
+
+  Future<void> _deleteVisit(ClinicVisit visit) async {
+    final index = _visits.indexOf(visit);
+    setState(() {
+      _visits.remove(visit);
+    });
+
+    final url = Uri.https(firebaseHost, 'clinic_visits/${visit.id}.json');
+    final response = await http.delete(url);
+
+    if (response.statusCode >= 400) {
+      setState(() {
+        _visits.insert(index, visit);
+      });
+    }
+  }
+
   Future<void> _navigateToLogVisit() async {
-    final newVisit = await Navigator.of(context).push<ClinicVisit>(
+    final didSave = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (ctx) => const LogVisitScreen()),
     );
 
-    if (newVisit != null) {
-      setState(() {
-        _visits.insert(0, newVisit);
-      });
+    if (didSave == true) {
+      _loadVisits();
     }
   }
 
@@ -43,6 +110,13 @@ class _NurseQueueScreenState extends State<NurseQueueScreen> {
             Text('Clinic Visit Queue'),
           ],
         ),
+        actions: [
+          IconButton(
+            onPressed: _loadVisits,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh Queue',
+          ),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(
@@ -85,21 +159,38 @@ class _NurseQueueScreenState extends State<NurseQueueScreen> {
                 ),
               ),
               Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 84),
-                  itemCount: _visits.length,
-                  itemBuilder: (ctx, index) {
-                    final visit = _visits[index];
-                    return VisitCard(
-                      visit: visit,
-                      onToggleAttended: () {
-                        setState(() {
-                          visit.isAttended = !visit.isAttended;
-                        });
-                      },
-                    );
-                  },
-                ),
+                child: _isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _visits.isEmpty
+                        ? const Center(
+                            child: Text('No clinic visits logged yet. Tap "Log Visit" to add one!'),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.only(bottom: 84),
+                            itemCount: _visits.length,
+                            itemBuilder: (ctx, index) {
+                              final visit = _visits[index];
+                              return Dismissible(
+                                key: ValueKey(visit.id),
+                                direction: DismissDirection.endToStart,
+                                background: Container(
+                                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: coralPink,
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  alignment: Alignment.centerRight,
+                                  padding: const EdgeInsets.only(right: 20),
+                                  child: const Icon(Icons.delete_outline, color: Colors.white),
+                                ),
+                                onDismissed: (_) => _deleteVisit(visit),
+                                child: VisitCard(
+                                  visit: visit,
+                                  onToggleAttended: () => _toggleAttended(visit),
+                                ),
+                              );
+                            },
+                          ),
               ),
             ],
           ),
