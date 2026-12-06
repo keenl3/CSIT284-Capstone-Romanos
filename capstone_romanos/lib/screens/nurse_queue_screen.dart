@@ -103,6 +103,39 @@ class _NurseQueueScreenState extends State<NurseQueueScreen> {
     }
   }
 
+  Future<void> _clearAttendedVisits() async {
+    final attended = _visits.where((v) => v.isAttended).toList();
+    if (attended.isEmpty) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Clear Attended Visits?'),
+        content: Text('Remove all ${attended.length} attended visit(s) from the log?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: coralPink),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Clear All'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    setState(() => _isLoading = true);
+    for (final visit in attended) {
+      final url = Uri.https(firebaseHost, 'clinic_visits/${visit.id}.json');
+      await http.delete(url);
+    }
+    await _loadVisits();
+  }
+
   Future<void> _navigateToLogVisit() async {
     final didSave = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (ctx) => const LogVisitScreen()),
@@ -180,6 +213,12 @@ Widget _buildVisitList(List<ClinicVisit> visits, String emptyMessage) {
             ],
           ),
           actions: [
+            if (attendedVisits.isNotEmpty)
+              IconButton(
+                onPressed: _clearAttendedVisits,
+                icon: const Icon(Icons.delete_sweep_outlined),
+                tooltip: 'Clear Attended Visits',
+              ),
             IconButton(
               onPressed: _loadVisits,
               icon: const Icon(Icons.refresh),
