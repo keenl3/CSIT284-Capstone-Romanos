@@ -17,6 +17,15 @@ class _NurseQueueScreenState extends State<NurseQueueScreen> {
   List<ClinicVisit> _visits = [];
   bool _isLoading = true;
 
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   static const Color graphite = Color(0xFF22252A);
   static const Color mistBlue = Color(0xFFCCDCEF);
   static const Color coralPink = Color(0xFFFF6674);
@@ -27,17 +36,25 @@ class _NurseQueueScreenState extends State<NurseQueueScreen> {
     _loadVisits();
   }
 
+  Future<void> _seedDummyVisits() async {
+    final url = Uri.https(firebaseHost, 'clinic_visits.json');
+    for (final visit in dummyClinicVisits) {
+      await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(visit.toJson()),
+      );
+    }
+  }
+
   Future<void> _loadVisits() async {
     setState(() => _isLoading = true);
     final url = Uri.https(firebaseHost, 'clinic_visits.json');
     final response = await http.get(url);
 
     if (response.body == 'null') {
-      setState(() {
-        _visits = [];
-        _isLoading = false;
-      });
-      return;
+      await _seedDummyVisits();
+      return _loadVisits();
     }
 
     final Map<String, dynamic> extractedData = json.decode(response.body);
@@ -96,145 +113,157 @@ class _NurseQueueScreenState extends State<NurseQueueScreen> {
     }
   }
 
+Widget _buildVisitList(List<ClinicVisit> visits, String emptyMessage) {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (visits.isEmpty) {
+      return Center(
+        child: Text(
+          emptyMessage,
+          style: TextStyle(color: graphite.withValues(alpha: 0.7)),
+        ),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.only(top: 8, bottom: 84),
+      itemCount: visits.length,
+      itemBuilder: (ctx, index) {
+        final visit = visits[index];
+        return Dismissible(
+          key: ValueKey(visit.id),
+          direction: DismissDirection.endToStart,
+          background: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            decoration: BoxDecoration(
+              color: coralPink,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            alignment: Alignment.centerRight,
+            padding: const EdgeInsets.only(right: 20),
+            child: const Icon(Icons.delete_outline, color: Colors.white),
+          ),
+          onDismissed: (_) => _deleteVisit(visit),
+          child: VisitCard(
+            visit: visit,
+            onToggleAttended: () => _toggleAttended(visit),
+          ),
+        );
+      },
+    );
+  }
+
+  
   @override
   Widget build(BuildContext context) {
-    final waitingCount = _visits.where((v) => !v.isAttended).length;
-    final attendedCount = _visits.where((v) => v.isAttended).length;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Row(
-          children: [
-            Icon(Icons.local_hospital, color: coralPink),
-            SizedBox(width: 10),
-            Text('Clinic Visit Queue'),
-          ],
-        ),
-        actions: [
-          IconButton(
-            onPressed: _loadVisits,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh Queue',
-          ),
-        ],
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
+    final filteredVisits = _visits.where((v) {
+    final query = _searchQuery.toLowerCase();
+      return v.studentName.toLowerCase().contains(query) ||
+          v.studentId.toLowerCase().contains(query);
+    }).toList();
+    
+    final waitingVisits = filteredVisits.where((v) => !v.isAttended).toList();
+    final attendedVisits = filteredVisits.where((v) => v.isAttended).toList();
+
+
+  return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Row(
             children: [
-              Container(
-                margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: mistBlue.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Total Visits: ${_visits.length}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: graphite,
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        _StatusChip(
-                          label: 'Waiting: $waitingCount',
-                          backgroundColor: coralPink,
-                          textColor: Colors.white,
-                        ),
-                        const SizedBox(width: 8),
-                        _StatusChip(
-                          label: 'Attended: $attendedCount',
-                          backgroundColor: mistBlue,
-                          textColor: graphite,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+              Icon(Icons.local_hospital, color: coralPink),
+              SizedBox(width: 10),
+              Text('Clinic Visit Queue'),
+            ],
+          ),
+          actions: [
+            IconButton(
+              onPressed: _loadVisits,
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Refresh Queue',
+            ),
+          ],
+          bottom: TabBar(
+            indicatorColor: coralPink,
+            indicatorWeight: 3,
+            labelColor: Colors.white,
+            unselectedLabelColor: mistBlue,
+            tabs: [
+              Tab(
+                icon: const Icon(Icons.pending_actions),
+                text: 'In Queue (${waitingVisits.length})',
               ),
-              Expanded(
-                child: _isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : _visits.isEmpty
-                        ? const Center(
-                            child: Text('No clinic visits logged yet. Tap "Log Visit" to add one!'),
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.only(bottom: 84),
-                            itemCount: _visits.length,
-                            itemBuilder: (ctx, index) {
-                              final visit = _visits[index];
-                              return Dismissible(
-                                key: ValueKey(visit.id),
-                                direction: DismissDirection.endToStart,
-                                background: Container(
-                                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: coralPink,
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  alignment: Alignment.centerRight,
-                                  padding: const EdgeInsets.only(right: 20),
-                                  child: const Icon(Icons.delete_outline, color: Colors.white),
-                                ),
-                                onDismissed: (_) => _deleteVisit(visit),
-                                child: VisitCard(
-                                  visit: visit,
-                                  onToggleAttended: () => _toggleAttended(visit),
-                                ),
-                              );
-                            },
-                          ),
+              Tab(
+                icon: const Icon(Icons.check_circle_outline),
+                text: 'Attended (${attendedVisits.length})',
               ),
             ],
           ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _navigateToLogVisit,
-        icon: const Icon(Icons.add),
-        label: const Text(
-          'Log Visit',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (value) {
+                      setState(() => _searchQuery = value);
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'Search by Student Name or ID...',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            )
+                          : null,
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: mistBlue),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      _buildVisitList(
+                        waitingVisits,
+                        'No matching students in queue.',
+                      ),
+                      _buildVisitList(
+                        attendedVisits,
+                        'No matching attended visits.',
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: _navigateToLogVisit,
+          icon: const Icon(Icons.add),
+          label: const Text(
+            'Log Visit',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
         ),
       ),
-    );
-  }
-}
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({
-    required this.label,
-    required this.backgroundColor,
-    required this.textColor,
-  });
-
-  final String label;
-  final Color backgroundColor;
-  final Color textColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          color: textColor,
-        ),
-      ),
-    );
+  );
   }
 }

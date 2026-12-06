@@ -77,7 +77,7 @@ final List<ClinicVisit> dummyClinicVisits = [
    id: 'v6',
    studentId: '2026-00106',
    studentName: 'Julian Nicole Romanos',
-   symptom: 'Sore throat and dry cough',
+   symptom: 'Bahog ilok',
    timestamp: DateTime.now().subtract(const Duration(minutes: 30)),
  ),
  ClinicVisit(
