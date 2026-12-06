@@ -6,9 +6,11 @@ class VisitCard extends StatelessWidget {
    super.key,
    required this.visit,
    required this.onToggleAttended,
+   this.onTap,
  });
  final ClinicVisit visit;
  final VoidCallback onToggleAttended;
+ final VoidCallback? onTap;
 
   static const Color graphite = Color(0xFF22252A);
   static const Color mistBlue = Color(0xFFCCDCEF);
@@ -23,7 +25,9 @@ class VisitCard extends StatelessWidget {
 
 @override
   Widget build(BuildContext context) {
-    return Container(
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
         color: visit.isAttended ? const Color(0xFFEAF1F8) : Colors.white,
@@ -141,6 +145,7 @@ class VisitCard extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/nurse_queue_screen.dart';
+import 'screens/welcome_screen.dart';
 
 void main() {
   runApp(const ClinicVisitApp());
@@ -70,7 +70,7 @@ static const Color graphite = Color(0xFF22252A);
           ),
         ),
       ),
-      home: const NurseQueueScreen(),
+      home: const WelcomeScreen(),
     );
   }
 }

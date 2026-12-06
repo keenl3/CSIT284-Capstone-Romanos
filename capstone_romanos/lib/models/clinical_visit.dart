@@ -9,10 +9,10 @@ class ClinicVisit {
   });
 
   final String id;
-  final String studentId;
-  final String studentName;
-  final String symptom;
-  final DateTime timestamp;
+  String studentId;
+  String studentName;
+  String symptom;
+  DateTime timestamp;
   bool isAttended;
 
   Map<String, dynamic> toJson() {
@@ -29,10 +29,10 @@ class ClinicVisit {
     return ClinicVisit(
       id: id,
       studentId: json['studentId'] ?? '',
-      studentName: json['studentName'] ?? '',
-      symptom: json['symptom'] ?? '',
-      timestamp: DateTime.tryParse(json['timestamp'] ?? '') ?? DateTime.now(),
-      isAttended: json['isAttended'] ?? false,
+      studentName: json['studentName'] ?? 'Unknown Student',
+      symptom: json['symptom'] ?? 'No symptom listed',
+      timestamp: DateTime.tryParse(json['timestamp']?.toString()?? '') ?? DateTime.now(),
+      isAttended: json['isAttended'] == true,
     );
   }
 }

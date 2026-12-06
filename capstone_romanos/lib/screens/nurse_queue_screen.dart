@@ -5,10 +5,13 @@ import '../firebase_url.dart';
 import '../models/clinical_visit.dart';
 import '../widgets/visit_card.dart';
 import 'log_visit_screen.dart';
+import 'welcome_screen.dart';
+
+
 
 class NurseQueueScreen extends StatefulWidget {
-  const NurseQueueScreen({super.key});
-
+  const NurseQueueScreen({super.key, this.nurseName = 'Nurse on Duty',});
+  final String nurseName;
   @override
   State<NurseQueueScreen> createState() => _NurseQueueScreenState();
 }
@@ -146,6 +149,79 @@ class _NurseQueueScreenState extends State<NurseQueueScreen> {
     }
   }
 
+  Future<void> _editVisitDialog(ClinicVisit visit) async {
+    final idController = TextEditingController(text: visit.studentId);
+    final nameController = TextEditingController(text: visit.studentName);
+    final symptomController = TextEditingController(text: visit.symptom);
+
+    final didSave = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Edit Visit Details'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: idController,
+              decoration: const InputDecoration(labelText: 'Student ID'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: nameController,
+              decoration: const InputDecoration(labelText: 'Student Name'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: symptomController,
+              maxLines: 2,
+              decoration: const InputDecoration(labelText: 'Symptom'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (idController.text.trim().isEmpty ||
+                  nameController.text.trim().isEmpty ||
+                  symptomController.text.trim().isEmpty) {
+                return;
+              }
+              Navigator.of(ctx).pop(true);
+            },
+            child: const Text('Save Changes'),
+          ),
+        ],
+      ),
+    );
+
+    if (didSave == true) {
+      setState(() {
+        visit.studentId = idController.text.trim();
+        visit.studentName = nameController.text.trim();
+        visit.symptom = symptomController.text.trim();
+      });
+
+      final url = Uri.https(firebaseHost, 'clinic_visits/${visit.id}.json');
+      await http.patch(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'studentId': visit.studentId,
+          'studentName': visit.studentName,
+          'symptom': visit.symptom,
+        }),
+      );
+    }
+
+    idController.dispose();
+    nameController.dispose();
+    symptomController.dispose();
+  }
+
 Widget _buildVisitList(List<ClinicVisit> visits, String emptyMessage) {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -181,6 +257,7 @@ Widget _buildVisitList(List<ClinicVisit> visits, String emptyMessage) {
           child: VisitCard(
             visit: visit,
             onToggleAttended: () => _toggleAttended(visit),
+            onTap: () => _editVisitDialog(visit),
           ),
         );
       },
@@ -205,11 +282,20 @@ Widget _buildVisitList(List<ClinicVisit> visits, String emptyMessage) {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Row(
+          title: Row(
             children: [
               Icon(Icons.local_hospital, color: coralPink),
               SizedBox(width: 10),
-              Text('Clinic Visit Queue'),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Clinic Visit Queue'),
+                  Text(
+                    'Active: ${widget.nurseName}',
+                    style: TextStyle(fontSize: 12, color: mistBlue),
+                  ),
+                ],
+              ),
             ],
           ),
           actions: [
@@ -223,6 +309,17 @@ Widget _buildVisitList(List<ClinicVisit> visits, String emptyMessage) {
               onPressed: _loadVisits,
               icon: const Icon(Icons.refresh),
               tooltip: 'Refresh Queue',
+            ),
+            IconButton(
+              onPressed: () {
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(
+                    builder: (ctx) => const WelcomeScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.logout),
+              tooltip: 'Switch Nurse / Station',
             ),
           ],
           bottom: TabBar(
